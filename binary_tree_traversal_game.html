@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>משחק סריקות עץ בינארי</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-2: #1d4ed8;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --border: #dbe4f0;
+      --shadow: 0 12px 30px rgba(37, 99, 235, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #eef4ff 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .controls h2, .board h2 {
+      margin-top: 0;
+      font-size: 22px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button.primary {
+      background: var(--primary);
+      color: white;
+    }
+    button.primary:hover { background: var(--primary-2); }
+    button.secondary {
+      background: #e8efff;
+      color: #163a8a;
+    }
+    button.ghost {
+      background: #f3f4f6;
+      color: #374151;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      line-height: 1.6;
+    }
+
+    .status.good { background: #f0fdf4; color: var(--good); border-color: #bbf7d0; }
+    .status.bad { background: #fef2f2; color: var(--bad); border-color: #fecaca; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 0;
+    }
+
+    .chip {
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .legend {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.7;
+      background: #fafcff;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+
+    svg {
+      width: 100%;
+      height: 560px;
+      background: linear-gradient(180deg, #fbfdff 0%, #f6faff 100%);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .edge {
+      stroke: #94a3b8;
+      stroke-width: 4;
+    }
+
+    .node circle {
+      fill: white;
+      stroke: var(--primary);
+      stroke-width: 4;
+      transition: fill 0.15s ease, stroke 0.15s ease, transform 0.15s ease;
+    }
+
+    .node text {
+      font-size: 22px;
+      font-weight: bold;
+      fill: #111827;
+      dominant-baseline: middle;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .node:hover circle {
+      fill: #eff6ff;
+    }
+
+    .node.done circle {
+      fill: #dcfce7;
+      stroke: var(--good);
+    }
+
+    .node.current circle {
+      fill: #dbeafe;
+      stroke: #1d4ed8;
+    }
+
+    .node.wrong circle {
+      fill: #fee2e2;
+      stroke: var(--bad);
+    }
+
+    .score {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .score-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .score-box .num {
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      svg { height: 430px; }
+      h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>משחק סריקות עץ בינארי</h1>
+      <p class="subtitle">
+        בוחרים סוג סריקה, ואז לוחצים על הצמתים בעץ לפי הסדר הנכון. מתאים להדגמה של סריקה תחילית, אמצעית וסופית.
+      </p>
+    </div>
+
+    <div class="grid">
+      <div class="panel controls">
+        <h2>הוראות ומשחק</h2>
+        <div class="btn-row">
+          <button class="primary" id="preBtn">תחילית (Preorder)</button>
+          <button class="primary" id="inBtn">אמצעית (Inorder)</button>
+          <button class="primary" id="postBtn">סופית (Postorder)</button>
+          <button class="secondary" id="newTreeBtn">עץ חדש</button>
+          <button class="ghost" id="showAnswerBtn">הצג תשובה</button>
+          <button class="ghost" id="resetRoundBtn">נקה בחירות</button>
+        </div>
+
+        <div id="status" class="status">בחרי סוג סריקה כדי להתחיל.</div>
+
+        <div class="chips" id="chosenPath"></div>
+
+        <div class="score">
+          <div class="score-box">
+            <div>ניקוד</div>
+            <div class="num" id="score">0</div>
+          </div>
+          <div class="score-box">
+            <div>רצף נכון</div>
+            <div class="num" id="streak">0</div>
+          </div>
+          <div class="score-box">
+            <div>שלב</div>
+            <div class="num" id="stepNum">0</div>
+          </div>
+        </div>
+
+        <div class="legend" id="legendBox">
+          <strong>תזכורת:</strong><br>
+          תחילית: שורש ← שמאל ← ימין<br>
+          אמצעית: שמאל ← שורש ← ימין<br>
+          סופית: שמאל ← ימין ← שורש
+        </div>
+
+        <div class="footer-note">
+          אפשר לשלוח לתלמידים כקובץ HTML. הם רק פותחים אותו בדפדפן ומשחקים.
+        </div>
+      </div>
+
+      <div class="panel board">
+        <h2>לחצי על הצמתים לפי הסדר</h2>
+        <svg id="treeSvg" viewBox="0 0 760 560" aria-label="Binary tree game board"></svg>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class Node {
+      constructor(value, left = null, right = null) {
+        this.value = value;
+        this.left = left;
+        this.right = right;
+      }
+    }
+
+    const svg = document.getElementById('treeSvg');
+    const statusEl = document.getElementById('status');
+    const chosenPathEl = document.getElementById('chosenPath');
+    const scoreEl = document.getElementById('score');
+    const streakEl = document.getElementById('streak');
+    const stepNumEl = document.getElementById('stepNum');
+
+    const preBtn = document.getElementById('preBtn');
+    const inBtn = document.getElementById('inBtn');
+    const postBtn = document.getElementById('postBtn');
+    const newTreeBtn = document.getElementById('newTreeBtn');
+    const showAnswerBtn = document.getElementById('showAnswerBtn');
+    const resetRoundBtn = document.getElementById('resetRoundBtn');
+
+    let root = null;
+    let nodeMap = new Map();
+    let positions = new Map();
+    let selectedMode = null;
+    let expectedOrder = [];
+    let clickedValues = [];
+    let score = 0;
+    let streak = 0;
+
+    function generateUniqueValues(count = 7) {
+      const used = new Set();
+      while (used.size < count) {
+        used.add(Math.floor(Math.random() * 89) + 10);
+      }
+      return [...used];
+    }
+
+    function buildFullTree(values) {
+      const nodes = values.map(v => new Node(v));
+      nodes[0].left = nodes[1];
+      nodes[0].right = nodes[2];
+      nodes[1].left = nodes[3];
+      nodes[1].right = nodes[4];
+      nodes[2].left = nodes[5];
+      nodes[2].right = nodes[6];
+      return nodes[0];
+    }
+
+    function assignPositions() {
+      positions.clear();
+      const coords = [
+        [380, 80],
+        [220, 190], [540, 190],
+        [120, 330], [300, 330], [460, 330], [640, 330]
+      ];
+      const queue = [root];
+      let i = 0;
+      while (queue.length) {
+        const node = queue.shift();
+        if (!node) continue;
+        positions.set(node.value, { x: coords[i][0], y: coords[i][1] });
+        i++;
+        queue.push(node.left, node.right);
+      }
+    }
+
+    function preorder(node, arr) {
+      if (!node) return;
+      arr.push(node.value);
+      preorder(node.left, arr);
+      preorder(node.right, arr);
+    }
+
+    function inorder(node, arr) {
+      if (!node) return;
+      inorder(node.left, arr);
+      arr.push(node.value);
+      inorder(node.right, arr);
+    }
+
+    function postorder(node, arr) {
+      if (!node) return;
+      postorder(node.left, arr);
+      postorder(node.right, arr);
+      arr.push(node.value);
+    }
+
+    function computeOrder(mode) {
+      const arr = [];
+      if (mode === 'pre') preorder(root, arr);
+      if (mode === 'in') inorder(root, arr);
+      if (mode === 'post') postorder(root, arr);
+      return arr;
+    }
+
+    function flatten(node, list = []) {
+      if (!node) return list;
+      list.push(node);
+      flatten(node.left, list);
+      flatten(node.right, list);
+      return list;
+    }
+
+    function drawTree() {
+      svg.innerHTML = '';
+      nodeMap.clear();
+      const nodes = flatten(root, []);
+
+      for (const node of nodes) {
+        const p = positions.get(node.value);
+        if (node.left) {
+          const lp = positions.get(node.left.value);
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', p.x);
+          line.setAttribute('y1', p.y + 28);
+          line.setAttribute('x2', lp.x);
+          line.setAttribute('y2', lp.y - 28);
+          line.setAttribute('class', 'edge');
+          svg.appendChild(line);
+        }
+        if (node.right) {
+          const rp = positions.get(node.right.value);
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', p.x);
+          line.setAttribute('y1', p.y + 28);
+          line.setAttribute('x2', rp.x);
+          line.setAttribute('y2', rp.y - 28);
+          line.setAttribute('class', 'edge');
+          svg.appendChild(line);
+        }
+      }
+
+      for (const node of nodes) {
+        const p = positions.get(node.value);
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'node');
+        g.setAttribute('data-value', node.value);
+        g.style.cursor = 'pointer';
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', p.x);
+        circle.setAttribute('cy', p.y);
+        circle.setAttribute('r', 34);
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', p.x);
+        text.setAttribute('y', p.y + 1);
+        text.textContent = node.value;
+
+        g.appendChild(circle);
+        g.appendChild(text);
+        g.addEventListener('click', () => handleNodeClick(node.value));
+        svg.appendChild(g);
+        nodeMap.set(node.value, g);
+      }
+
+      refreshNodeStyles();
+    }
+
+    function refreshNodeStyles(wrongValue = null) {
+      for (const [value, el] of nodeMap.entries()) {
+        el.classList.remove('done', 'current', 'wrong');
+        if (clickedValues.includes(value)) el.classList.add('done');
+        if (selectedMode && expectedOrder[clickedValues.length] === value) el.classList.add('current');
+        if (wrongValue === value) el.classList.add('wrong');
+      }
+    }
+
+    function renderChosenPath() {
+      chosenPathEl.innerHTML = '';
+      if (clickedValues.length === 0) return;
+      clickedValues.forEach((v, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.textContent = `${idx + 1}. ${v}`;
+        chosenPathEl.appendChild(chip);
+      });
+    }
+
+    function updateCounters() {
+      scoreEl.textContent = score;
+      streakEl.textContent = streak;
+      stepNumEl.textContent = selectedMode ? `${clickedValues.length}/${expectedOrder.length}` : '0';
+    }
+
+    function setStatus(message, type = '') {
+      statusEl.className = 'status';
+      if (type) statusEl.classList.add(type);
+      statusEl.innerHTML = message;
+    }
+
+    function startMode(mode) {
+      selectedMode = mode;
+      expectedOrder = computeOrder(mode);
+      clickedValues = [];
+      renderChosenPath();
+      refreshNodeStyles();
+      updateCounters();
+
+      const labels = {
+        pre: 'תחילית: שורש ← שמאל ← ימין',
+        in: 'אמצעית: שמאל ← שורש ← ימין',
+        post: 'סופית: שמאל ← ימין ← שורש'
+      };
+      setStatus(`נבחרה סריקה <strong>${labels[mode]}</strong><br>לחצי עכשיו על הצומת הראשון בסדר הנכון.`, '');
+    }
+
+    function handleNodeClick(value) {
+      if (!selectedMode) {
+        setStatus('קודם בחרי סוג סריקה.', 'bad');
+        return;
+      }
+      if (clickedValues.includes(value)) {
+        setStatus('על אותו צומת לא לוחצים פעמיים.', 'bad');
+        refreshNodeStyles(value);
+        return;
+      }
+
+      const expected = expectedOrder[clickedValues.length];
+      if (value === expected) {
+        clickedValues.push(value);
+        score += 10;
+        renderChosenPath();
+        refreshNodeStyles();
+        updateCounters();
+
+        if (clickedValues.length === expectedOrder.length) {
+          streak += 1;
+          score += 20;
+          updateCounters();
+          setStatus(`מעולה! כל הסריקה נכונה 🎉<br>הסדר הוא: <strong>${expectedOrder.join(' ← ')}</strong>`, 'good');
+        } else {
+          const next = expectedOrder[clickedValues.length];
+          setStatus(`נכון! הצומת הבא שצריך לבחור הוא מספר ${clickedValues.length + 1}.<br>חשבי מי הבא בתור בסריקה.`, 'good');
+          refreshNodeStyles();
+        }
+      } else {
+        streak = 0;
+        score = Math.max(0, score - 5);
+        updateCounters();
+        setStatus(`לא נכון. בחרת <strong>${value}</strong>, אבל בשלב הזה צריך היה לבחור <strong>${expected}</strong>.`, 'bad');
+        refreshNodeStyles(value);
+      }
+    }
+
+    function showAnswer() {
+      if (!selectedMode) {
+        setStatus('בחרי קודם סוג סריקה כדי לראות את התשובה.', 'bad');
+        return;
+      }
+      setStatus(`הסדר הנכון הוא:<br><strong>${expectedOrder.join(' ← ')}</strong>`, '');
+    }
+
+    function resetRound() {
+      clickedValues = [];
+      renderChosenPath();
+      refreshNodeStyles();
+      updateCounters();
+      if (selectedMode) {
+        setStatus('הבחירות נוקו. אפשר לנסות שוב על אותו עץ.', '');
+      } else {
+        setStatus('בחרי סוג סריקה כדי להתחיל.', '');
+      }
+    }
+
+    function createNewTree() {
+      const values = generateUniqueValues(7);
+      root = buildFullTree(values);
+      assignPositions();
+      drawTree();
+      selectedMode = null;
+      expectedOrder = [];
+      clickedValues = [];
+      renderChosenPath();
+      updateCounters();
+      setStatus('נוצר עץ חדש. עכשיו בחרי סוג סריקה.', '');
+    }
+
+    preBtn.addEventListener('click', () => startMode('pre'));
+    inBtn.addEventListener('click', () => startMode('in'));
+    postBtn.addEventListener('click', () => startMode('post'));
+    newTreeBtn.addEventListener('click', createNewTree);
+    showAnswerBtn.addEventListener('click', showAnswer);
+    resetRoundBtn.addEventListener('click', resetRound);
+
+    createNewTree();
+  </script>
+</body>
+</html>
